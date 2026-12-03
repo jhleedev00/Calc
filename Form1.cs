@@ -1,7 +1,4 @@
-﻿using System.Buffers;
-using System.ComponentModel;
-using System.Globalization;
-using System.Reflection.Emit;
+﻿using System.Globalization;
 
 namespace Calculation
 {
@@ -13,7 +10,10 @@ namespace Calculation
         private decimal CalcResult = 0;
         private bool bCalcReset = false;
         private bool bEqualPressed = false;
-        private string strWarningZerodiv = "0으로 나눌 수 없습니다.";
+        private bool bError = false;
+        private const string strWarningZerodiv = "0으로 나눌 수 없습니다.";
+        private const string strWarningOverflow = "오버플로";
+        private const string strWarningInvalidInput = "입력이 잘못되었습니다.";
         private List<decimal> memoryList = new List<decimal>();
 
 
@@ -24,10 +24,18 @@ namespace Calculation
 
         private void btnEqual_Click(object sender, EventArgs e)
         {
-            NormalizeDisplayNumber();
+            if (bError)
+            {
+                btnClear_Click(sender, e);
+                return;
+            }
 
             if (Operator == "")
             {
+                if (TryGetDisplayNumber(out decimal current))
+                {
+                    SetDisplayNumber(current);
+                }
                 bCalcReset = true;
                 bEqualPressed = true;
                 return;
@@ -35,47 +43,65 @@ namespace Calculation
 
             if (!bEqualPressed)
             {
-                Operand2 = calcResult.Text;
+                if (!TryGetDisplayNumber(out decimal current))
+                {
+                    return;
+                }
+                Operand2 = current.ToString(CultureInfo.InvariantCulture);
             }
 
             string prevOperand1 = Operand1;
             CalcResult = Calculation(Operator);
-            if(isZerodivision())
+            if (bError)
             {
                 return;
             }
-            calcResult.Text = CalcResult.ToString();
+            SetDisplayNumber(CalcResult);
             operatingPrintLabel.Text = $"{prevOperand1} {Operator} {Operand2} =";
-            Operand1 = calcResult.Text;
+            Operand1 = CalcResult.ToString(CultureInfo.InvariantCulture);
             bEqualPressed = true;
         }
 
         private void Form1_Load(object sender, EventArgs e)
         {
-            calcResult.Text = "0";
-
+            SetDisplayNumber(0);
         }
+
         private void btnSign_Click(object sender, EventArgs e)
         {
-            calcResult.Text = (decimal.Parse(calcResult.Text) * -1).ToString();
+            if (!TryGetDisplayNumber(out decimal current))
+            {
+                return;
+            }
+            SetDisplayNumber(current * -1);
         }
 
         private void btnDot_Click(object sender, EventArgs e)
         {
-            if (calcResult.Text.IndexOf(".") == -1)
+            if (bError || bEqualPressed)
             {
-                if (calcResult.Text != "")
-                {
-                    calcResult.Text += ".";
-                    return;
-                }
-
+                ResetCalculatorState();
+                SetDisplayTextFormatted("0.");
+                return;
             }
-            return;
+
+            if (bCalcReset)
+            {
+                bCalcReset = false;
+                SetDisplayTextFormatted("0.");
+                return;
+            }
+
+            if (!calcResult.Text.Contains('.'))
+            {
+                calcResult.Text = string.IsNullOrEmpty(calcResult.Text) ? "0." : calcResult.Text + ".";
+                UpdateResultFont();
+            }
         }
+
         private void btnPercent_Click(object sender, EventArgs e)
         {
-            if (!decimal.TryParse(calcResult.Text, out decimal currentValue))
+            if (!TryGetDisplayNumber(out decimal currentValue))
             {
                 return;
             }
@@ -85,36 +111,41 @@ namespace Calculation
             {
                 case "+":
                 case "-":
-                    if (!decimal.TryParse(Operand1, out decimal baseValue))
+                    if (!TryParseOperand(Operand1, out decimal baseValue))
                     {
                         return;
                     }
-                    percentResult = baseValue * (currentValue / 100);
+                    percentResult = baseValue * (currentValue / 100m);
                     break;
                 case "×":
                 case "÷":
-                    percentResult = currentValue / 100;
+                    percentResult = currentValue / 100m;
                     break;
                 default:
                     percentResult = 0;
                     break;
             }
 
-            Operand2 = percentResult.ToString();
-            calcResult.Text = Operand2;
+            Operand2 = percentResult.ToString(CultureInfo.InvariantCulture);
+            SetDisplayNumber(percentResult);
             bCalcReset = true;
         }
 
         private void btnDelete_Click(object sender, EventArgs e)
         {
-            string rawText = calcResult.Text.Replace(",", "");
-            if (rawText.Length <= 1 || (rawText.Length == 2 && rawText.StartsWith("-")))
+            if (bError || bCalcReset || bEqualPressed)
             {
-                calcResult.Text = "0";
                 return;
             }
 
-            calcResult.Text = FormatNumberWithCommas(rawText.Remove(rawText.Length - 1));
+            string rawText = calcResult.Text.Replace(",", "");
+            if (rawText.Length <= 1 || (rawText.Length == 2 && rawText.StartsWith("-")))
+            {
+                SetDisplayNumber(0);
+                return;
+            }
+
+            SetDisplayTextFormatted(rawText.Remove(rawText.Length - 1));
         }
 
         private static string FormatNumberWithCommas(string rawText)
@@ -143,37 +174,25 @@ namespace Calculation
             return sign + intPart + fracPart;
         }
 
-        public void LabelPrint(string text)
+        private bool TryGetDisplayNumber(out decimal value)
         {
-            if (bEqualPressed)
+            value = 0;
+            if (bError)
             {
-                Operator = "";
-                Operand1 = "";
-                Operand2 = "";
-                bEqualPressed = false;
-                operatingPrintLabel.Text = "";
+                return false;
             }
 
-            if (bCalcReset == true)
-            {
-                calcResult.Text = "";
-                bCalcReset = false;
-            }
+            string raw = calcResult.Text.Replace(",", "");
+            return decimal.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        }
 
-            string rawText = calcResult.Text.Replace(",", "");
-            if ((rawText.IndexOf("0") == 0) && (rawText.IndexOf(".") == -1) || isZerodivision())
-            {
-                rawText = "";
-            }
+        private static bool TryParseOperand(string text, out decimal value)
+        {
+            return decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        }
 
-            rawText += text;
-            if (rawText.Length > 16)
-            {
-                rawText = rawText.Substring(0, 16);
-            }
-
-            calcResult.Text = FormatNumberWithCommas(rawText);
-
+        private void UpdateResultFont()
+        {
             float fontSize = calcResult.Text.Length switch
             {
                 <= 9 => 35F,
@@ -184,52 +203,118 @@ namespace Calculation
             calcResult.Font = new Font("맑은 고딕", fontSize);
         }
 
+        private void SetDisplayTextFormatted(string rawText)
+        {
+            calcResult.Text = FormatNumberWithCommas(rawText);
+            UpdateResultFont();
+        }
+
+        private void SetDisplayNumber(decimal value)
+        {
+            bError = false;
+            SetDisplayTextFormatted(value.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private void ShowError(string message)
+        {
+            bError = true;
+            bCalcReset = true;
+            calcResult.Text = message;
+            UpdateResultFont();
+        }
+
+        private void ResetCalculatorState()
+        {
+            Operator = "";
+            Operand1 = "";
+            Operand2 = "";
+            CalcResult = 0;
+            bCalcReset = false;
+            bEqualPressed = false;
+            bError = false;
+            operatingPrintLabel.Text = "";
+        }
+
+        public void LabelPrint(string text)
+        {
+            if (bError || bEqualPressed)
+            {
+                ResetCalculatorState();
+                calcResult.Text = "";
+            }
+
+            if (bCalcReset)
+            {
+                calcResult.Text = "";
+                bCalcReset = false;
+            }
+
+            string rawText = calcResult.Text.Replace(",", "");
+            if (rawText == "0")
+            {
+                rawText = "";
+            }
+
+            rawText += text;
+            if (rawText.Length > 16)
+            {
+                rawText = rawText.Substring(0, 16);
+            }
+
+            SetDisplayTextFormatted(rawText);
+        }
+
         public decimal Calculation(string op)
         {
-            decimal result = 0;
-            switch (op)
+            if (!TryParseOperand(Operand1, out decimal op1) || !TryParseOperand(Operand2, out decimal op2))
             {
-                case "+":
-                    result = decimal.Parse(Operand1) + decimal.Parse(Operand2);
-                    bCalcReset = true;
-                    break;
-                case "-":
-                    result = decimal.Parse(Operand1) - decimal.Parse(Operand2);
-                    bCalcReset = true;
-                    break;
-                case "×":
-                    result = decimal.Parse(Operand1) * decimal.Parse(Operand2);
-                    bCalcReset = true;
-                    break;
-                case "÷":
-                    try
-                    {
-                        result = decimal.Parse(Operand1) / decimal.Parse(Operand2);
-                    }
-                    catch
-                    {
-                        calcResult.Text = strWarningZerodiv;
-                    }
-                    bCalcReset = true;
-                    break;
+                ShowError(strWarningInvalidInput);
+                return 0;
+            }
+
+            decimal result = 0;
+            try
+            {
+                switch (op)
+                {
+                    case "+":
+                        result = op1 + op2;
+                        break;
+                    case "-":
+                        result = op1 - op2;
+                        break;
+                    case "×":
+                        result = op1 * op2;
+                        break;
+                    case "÷":
+                        if (op2 == 0)
+                        {
+                            ShowError(strWarningZerodiv);
+                            return 0;
+                        }
+                        result = op1 / op2;
+                        break;
+                }
+                bCalcReset = true;
+            }
+            catch (OverflowException)
+            {
+                ShowError(strWarningOverflow);
+                return 0;
             }
             return result;
-        }
-        private void NormalizeDisplayNumber()
-        {
-            if (decimal.TryParse(calcResult.Text, out decimal parsedValue))
-            {
-                calcResult.Text = parsedValue.ToString();
-            }
         }
 
         public void OperatorClick(string op)
         {
-            NormalizeDisplayNumber();
+            if (bError || !TryGetDisplayNumber(out decimal currentVal))
+            {
+                return;
+            }
 
             if (bEqualPressed)
             {
-                Operand1 = calcResult.Text;
+                Operand1 = currentVal.ToString(CultureInfo.InvariantCulture);
                 Operator = op;
                 bEqualPressed = false;
                 bCalcReset = true;
@@ -246,61 +331,64 @@ namespace Calculation
                     return;
                 }
 
-                Operand2 = calcResult.Text;
+                Operand2 = currentVal.ToString(CultureInfo.InvariantCulture);
                 CalcResult = Calculation(Operator);
-                if (isZerodivision())
+                if (bError)
                 {
                     return;
                 }
-                calcResult.Text = CalcResult.ToString();
-                Operand1 = calcResult.Text;
+                SetDisplayNumber(CalcResult);
+                Operand1 = CalcResult.ToString(CultureInfo.InvariantCulture);
                 Operator = op;
+                bCalcReset = true;
                 operatingPrintLabel.Text = $"{Operand1} {Operator}";
                 return;
             }
-            Operand1 = calcResult.Text;
+
+            Operand1 = currentVal.ToString(CultureInfo.InvariantCulture);
             Operator = op;
-            calcResult.Text = calcResult.Text;
             bCalcReset = true;
             operatingPrintLabel.Text = $"{Operand1} {Operator}";
-            return;
-
         }
 
         private void btnClear_Click(object sender, EventArgs e)
         {
-            calcResult.Text = "0";
-            Operator = "";
-            Operand1 = "";
-            Operand2 = "";
-            CalcResult = 0;
-            bCalcReset = false;
-            bEqualPressed = false;
-            operatingPrintLabel.Text = "";
+            ResetCalculatorState();
+            SetDisplayNumber(0);
         }
+
         private void btnReciprocal_Click(object sender, EventArgs e)
         {
-            if (decimal.Parse(calcResult.Text) == 0 || calcResult.Text == "")
+            if (!TryGetDisplayNumber(out decimal current))
             {
-                calcResult.Text = strWarningZerodiv;
                 return;
             }
-            decimal calc = 1 / decimal.Parse(calcResult.Text);
-            calcResult.Text = calc.ToString();
+            if (current == 0)
+            {
+                ShowError(strWarningZerodiv);
+                return;
+            }
+
+            try
+            {
+                SetDisplayNumber(1m / current);
+                bCalcReset = true;
+            }
+            catch (OverflowException)
+            {
+                ShowError(strWarningOverflow);
+            }
         }
 
         private void btnCrearEntry_Click(object sender, EventArgs e)
         {
-            calcResult.Text = "0";
-        }
-
-        private bool isZerodivision()
-        {
-            if (calcResult.Text == strWarningZerodiv)
+            if (bError || bEqualPressed)
             {
-                return true;
+                btnClear_Click(sender, e);
+                return;
             }
-            return false;
+            SetDisplayNumber(0);
+            bCalcReset = false;
         }
 
         private void CommonButton_Click(object sender, EventArgs e)
@@ -386,21 +474,30 @@ namespace Calculation
                     LabelPrint("9");
                     return true;
                 case Keys.Add:
+                case Keys.Oemplus | Keys.Shift:
                     OperatorClick("+");
                     return true;
                 case Keys.Subtract:
+                case Keys.OemMinus:
                     OperatorClick("-");
                     return true;
                 case Keys.Multiply:
+                case Keys.D8 | Keys.Shift:
                     OperatorClick("×");
                     return true;
                 case Keys.Divide:
+                case Keys.OemQuestion:
                     OperatorClick("÷");
                     return true;
                 case Keys.Decimal:
+                case Keys.OemPeriod:
                     btnDot_Click(this, EventArgs.Empty);
                     return true;
+                case Keys.Back:
+                    btnDelete_Click(this, EventArgs.Empty);
+                    return true;
                 case Keys.Enter:
+                case Keys.Oemplus:
                     btnEqual_Click(this, EventArgs.Empty);
                     return true;
                 case Keys.Escape:
@@ -413,29 +510,37 @@ namespace Calculation
         }
         private void btnSquare_Click(object sender, EventArgs e)
         {
-            if (decimal.TryParse(calcResult.Text, out decimal currentValue))
+            if (!TryGetDisplayNumber(out decimal currentValue))
             {
-                decimal squareResult;
-                try
-                {
-                    squareResult = currentValue * currentValue;//System.OverflowException
-                    calcResult.Text = squareResult.ToString();
-                }
-                catch
-                { 
-                    calcResult.Text = "오버플로";
-                }
+                return;
+            }
+
+            try
+            {
+                SetDisplayNumber(currentValue * currentValue);
                 bCalcReset = true;
+            }
+            catch (OverflowException)
+            {
+                ShowError(strWarningOverflow);
             }
         }
         private void btnSquareRoot_Click(object sender, EventArgs e)
         {
-            if (decimal.TryParse(calcResult.Text, out decimal currentValue))
+            if (!TryGetDisplayNumber(out decimal currentValue))
             {
-                decimal squareRootResult = (decimal)Math.Sqrt((double)currentValue);
-                calcResult.Text = squareRootResult.ToString();
-                bCalcReset = true;
+                return;
             }
+
+            if (currentValue < 0)
+            {
+                ShowError(strWarningInvalidInput);
+                return;
+            }
+
+            decimal squareRootResult = (decimal)Math.Sqrt((double)currentValue);
+            SetDisplayNumber(squareRootResult);
+            bCalcReset = true;
         }
 
         private void btnMemoryVIew_Click(object sender, EventArgs e)
@@ -453,7 +558,7 @@ namespace Calculation
 
         private void btnMemorySet_Click(object sender, EventArgs e)
         {
-            if (!decimal.TryParse(calcResult.Text, out decimal value))
+            if (!TryGetDisplayNumber(out decimal value))
                 return;
 
             memoryList.Insert(0, value);// index 0번에 삽입
@@ -463,7 +568,12 @@ namespace Calculation
 
         private void RefreshMemoryPanel()
         {
-            flowLayoutPanel.Controls.Clear(); // 기존 항목(디자이너의 panel1 포함) 비우기
+            while (flowLayoutPanel.Controls.Count > 0)
+            {
+                Control ctrl = flowLayoutPanel.Controls[0];
+                flowLayoutPanel.Controls.RemoveAt(0);
+                ctrl.Dispose();
+            }
 
             int itemWidth = flowLayoutPanel.Width - 18;
 
@@ -483,7 +593,7 @@ namespace Calculation
 
                 System.Windows.Forms.Label lbl = new System.Windows.Forms.Label
                 {
-                    Text = val.ToString(),
+                    Text = FormatNumberWithCommas(val.ToString(CultureInfo.InvariantCulture)),
                     Font = new Font("맑은 고딕", 16F, FontStyle.Bold),
                     TextAlign = ContentAlignment.MiddleRight,
                     Dock = DockStyle.Top,
@@ -496,11 +606,21 @@ namespace Calculation
                 Button btnMm = new Button { Text = "M-", Size = new Size(40, 25), Location = new Point(itemPanel.Width - 45, 42), Visible = true };
 
                 btnMc.Click += (s, ev) => { memoryList.RemoveAt(index); RefreshMemoryPanel(); };
-                btnMp.Click += (s, ev) => { if (decimal.TryParse(calcResult.Text, out decimal cur)) { memoryList[index] += cur; RefreshMemoryPanel(); } };
-                btnMm.Click += (s, ev) => { if (decimal.TryParse(calcResult.Text, out decimal cur)) { memoryList[index] -= cur; RefreshMemoryPanel(); } };
+                btnMp.Click += (s, ev) =>
+                {
+                    if (!TryGetDisplayNumber(out decimal cur)) return;
+                    try { memoryList[index] += cur; RefreshMemoryPanel(); }
+                    catch (OverflowException) { ShowError(strWarningOverflow); }
+                };
+                btnMm.Click += (s, ev) =>
+                {
+                    if (!TryGetDisplayNumber(out decimal cur)) return;
+                    try { memoryList[index] -= cur; RefreshMemoryPanel(); }
+                    catch (OverflowException) { ShowError(strWarningOverflow); }
+                };
 
                 //메모리에 저장된 값을 CalcResult에 표시
-                EventHandler recall = (s, ev) => { calcResult.Text = memoryList[index].ToString(); bCalcReset = true; };
+                EventHandler recall = (s, ev) => { SetDisplayNumber(memoryList[index]); bCalcReset = true; };
                 itemPanel.Click += recall;
                 lbl.Click += recall;
 
@@ -515,26 +635,52 @@ namespace Calculation
         }
         private void btnMemoryPlus_Click(object sender, EventArgs e)
         {
-            if (memoryList.Count == 0)
+            if (!TryGetDisplayNumber(out decimal current))
             {
-                memoryList.Add(decimal.Parse(calcResult.Text));
-                RefreshMemoryPanel();
                 return;
             }
-            memoryList[0] += decimal.Parse(calcResult.Text);
-            RefreshMemoryPanel();
+
+            try
+            {
+                if (memoryList.Count == 0)
+                {
+                    memoryList.Insert(0, current);
+                }
+                else
+                {
+                    memoryList[0] += current;
+                }
+                RefreshMemoryPanel();
+            }
+            catch (OverflowException)
+            {
+                ShowError(strWarningOverflow);
+            }
         }
 
         private void btnMemoryMinus_Click(object sender, EventArgs e)
         {
-            if (memoryList.Count == 0)
+            if (!TryGetDisplayNumber(out decimal current))
             {
-                memoryList.Add(decimal.Parse(calcResult.Text));
-                RefreshMemoryPanel();
                 return;
             }
-            memoryList[0] -= decimal.Parse(calcResult.Text);
-            RefreshMemoryPanel();
+
+            try
+            {
+                if (memoryList.Count == 0)
+                {
+                    memoryList.Insert(0, current);
+                }
+                else
+                {
+                    memoryList[0] -= current;
+                }
+                RefreshMemoryPanel();
+            }
+            catch (OverflowException)
+            {
+                ShowError(strWarningOverflow);
+            }
         }
 
         private void btnMemoryClear_Click(object sender, EventArgs e)
@@ -547,8 +693,8 @@ namespace Calculation
         private void btnMemoryRead_Click(object sender, EventArgs e)
         {
             if (memoryList.Count == 0) { return; }
-            calcResult.Text = memoryList[0].ToString();
-            bCalcReset = false;
+            SetDisplayNumber(memoryList[0]);
+            bCalcReset = true;
         }
     }
 }
