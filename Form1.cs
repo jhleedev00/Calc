@@ -1,4 +1,6 @@
 ﻿using System.Buffers;
+using System.ComponentModel;
+using System.Globalization;
 using System.Reflection.Emit;
 
 namespace Calculation
@@ -11,6 +13,10 @@ namespace Calculation
         private decimal CalcResult = 0;
         private bool bCalcReset = false;
         private bool bEqualPressed = false;
+        private string strWarningZerodiv = "0으로 나눌 수 없습니다.";
+        private List<decimal> memoryList = new List<decimal>();
+
+
         public Form1()
         {
             InitializeComponent();
@@ -34,6 +40,10 @@ namespace Calculation
 
             string prevOperand1 = Operand1;
             CalcResult = Calculation(Operator);
+            if(isZerodivision())
+            {
+                return;
+            }
             calcResult.Text = CalcResult.ToString();
             operatingPrintLabel.Text = $"{prevOperand1} {Operator} {Operand2} =";
             Operand1 = calcResult.Text;
@@ -45,65 +55,6 @@ namespace Calculation
             calcResult.Text = "0";
 
         }
-
-        private void btn1_Click(object sender, EventArgs e)
-        {
-            LabelPrint("1");
-            return;
-        }
-
-        private void btn2_Click(object sender, EventArgs e)
-        {
-            LabelPrint("2");
-            return;
-        }
-
-        private void btn3_Click(object sender, EventArgs e)
-        {
-            LabelPrint("3");
-            return;
-        }
-        private void btn4_Click(object sender, EventArgs e)
-        {
-            LabelPrint("4");
-            return;
-        }
-
-        private void btn5_Click(object sender, EventArgs e)
-        {
-            LabelPrint("5");
-            return;
-        }
-
-        private void btn6_Click(object sender, EventArgs e)
-        {
-            LabelPrint("6");
-            return;
-        }
-        private void btn7_Click(object sender, EventArgs e)
-        {
-            LabelPrint("7");
-            return;
-        }
-
-        private void btn8_Click(object sender, EventArgs e)
-        {
-            LabelPrint("8");
-            return;
-        }
-
-        private void btn9_Click(object sender, EventArgs e)
-        {
-            LabelPrint("9");
-            return;
-        }
-
-        private void btnZero_Click(object sender, EventArgs e)
-        {
-            LabelPrint("0");
-            return;
-        }
-
         private void btnSign_Click(object sender, EventArgs e)
         {
             calcResult.Text = (decimal.Parse(calcResult.Text) * -1).ToString();
@@ -122,26 +73,6 @@ namespace Calculation
             }
             return;
         }
-
-        private void btnPlus_Click(object sender, EventArgs e)
-        {
-            OperatorClick("+");
-        }
-
-        private void btnMinus_Click(object sender, EventArgs e)
-        {
-            OperatorClick("-");
-        }
-
-        private void btnMulti_Click(object sender, EventArgs e)
-        {
-            OperatorClick("×");
-        }
-
-        private void btnDivision_Click(object sender, EventArgs e)
-        {
-            OperatorClick("÷");
-        }
         private void btnPercent_Click(object sender, EventArgs e)
         {
             if (!decimal.TryParse(calcResult.Text, out decimal currentValue))
@@ -158,16 +89,14 @@ namespace Calculation
                     {
                         return;
                     }
-                    percentResult = baseValue * (currentValue / 100.0m);
+                    percentResult = baseValue * (currentValue / 100);
                     break;
-
                 case "×":
                 case "÷":
-                    percentResult = currentValue / 100.0m;
+                    percentResult = currentValue / 100;
                     break;
-
                 default:
-                    percentResult = 0.0m;
+                    percentResult = 0;
                     break;
             }
 
@@ -178,9 +107,40 @@ namespace Calculation
 
         private void btnDelete_Click(object sender, EventArgs e)
         {
-            if (calcResult.Text.Length == 1) { calcResult.Text = "0"; return; }
+            string rawText = calcResult.Text.Replace(",", "");
+            if (rawText.Length <= 1 || (rawText.Length == 2 && rawText.StartsWith("-")))
+            {
+                calcResult.Text = "0";
+                return;
+            }
 
-            calcResult.Text = calcResult.Text.Remove(calcResult.Text.Length - 1);
+            calcResult.Text = FormatNumberWithCommas(rawText.Remove(rawText.Length - 1));
+        }
+
+        private static string FormatNumberWithCommas(string rawText)
+        {
+            if (string.IsNullOrEmpty(rawText))
+            {
+                return rawText;
+            }
+
+            string sign = "";
+            if (rawText.StartsWith("-"))
+            {
+                sign = "-";
+                rawText = rawText.Substring(1);
+            }
+
+            int dotIndex = rawText.IndexOf('.');
+            string intPart = dotIndex >= 0 ? rawText.Substring(0, dotIndex) : rawText;
+            string fracPart = dotIndex >= 0 ? rawText.Substring(dotIndex) : "";
+
+            if (decimal.TryParse(intPart, NumberStyles.None, CultureInfo.InvariantCulture, out decimal intValue))
+            {
+                intPart = intValue.ToString("N0", CultureInfo.InvariantCulture);
+            }
+
+            return sign + intPart + fracPart;
         }
 
         public void LabelPrint(string text)
@@ -200,13 +160,28 @@ namespace Calculation
                 bCalcReset = false;
             }
 
-            if ((calcResult.Text.IndexOf("0") == 0) && (calcResult.Text.IndexOf(".") == -1))
+            string rawText = calcResult.Text.Replace(",", "");
+            if ((rawText.IndexOf("0") == 0) && (rawText.IndexOf(".") == -1) || isZerodivision())
             {
-                calcResult.Text = "";
-                calcResult.Text += text;
-                return;
+                rawText = "";
             }
-            else { calcResult.Text += text; return; }
+
+            rawText += text;
+            if (rawText.Length > 16)
+            {
+                rawText = rawText.Substring(0, 16);
+            }
+
+            calcResult.Text = FormatNumberWithCommas(rawText);
+
+            float fontSize = calcResult.Text.Length switch
+            {
+                <= 9 => 35F,
+                <= 11 => 30F,
+                <= 13 => 25F,
+                _ => 20F
+            };
+            calcResult.Font = new Font("맑은 고딕", fontSize);
         }
 
         public decimal Calculation(string op)
@@ -227,7 +202,14 @@ namespace Calculation
                     bCalcReset = true;
                     break;
                 case "÷":
-                    result = decimal.Parse(Operand1) / decimal.Parse(Operand2);
+                    try
+                    {
+                        result = decimal.Parse(Operand1) / decimal.Parse(Operand2);
+                    }
+                    catch
+                    {
+                        calcResult.Text = strWarningZerodiv;
+                    }
                     bCalcReset = true;
                     break;
             }
@@ -266,6 +248,10 @@ namespace Calculation
 
                 Operand2 = calcResult.Text;
                 CalcResult = Calculation(Operator);
+                if (isZerodivision())
+                {
+                    return;
+                }
                 calcResult.Text = CalcResult.ToString();
                 Operand1 = calcResult.Text;
                 Operator = op;
@@ -278,6 +264,7 @@ namespace Calculation
             bCalcReset = true;
             operatingPrintLabel.Text = $"{Operand1} {Operator}";
             return;
+
         }
 
         private void btnClear_Click(object sender, EventArgs e)
@@ -291,88 +278,207 @@ namespace Calculation
             bEqualPressed = false;
             operatingPrintLabel.Text = "";
         }
+        private void btnReciprocal_Click(object sender, EventArgs e)
+        {
+            if (decimal.Parse(calcResult.Text) == 0 || calcResult.Text == "")
+            {
+                calcResult.Text = strWarningZerodiv;
+                return;
+            }
+            decimal calc = 1 / decimal.Parse(calcResult.Text);
+            calcResult.Text = calc.ToString();
+        }
 
         private void btnCrearEntry_Click(object sender, EventArgs e)
         {
             calcResult.Text = "0";
         }
 
-        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        private bool isZerodivision()
         {
-            if ((keyData & (Keys.Control | Keys.Alt)) != 0)
+            if (calcResult.Text == strWarningZerodiv)
             {
-                return base.ProcessCmdKey(ref msg, keyData);
-            }
-
-            Keys keyCode = keyData & Keys.KeyCode;
-            bool shift = (keyData & Keys.Shift) != 0;
-
-            if (!shift && keyCode >= Keys.D0 && keyCode <= Keys.D9)
-            {
-                LabelPrint((keyCode - Keys.D0).ToString());
                 return true;
             }
+            return false;
+        }
 
-            if (keyCode >= Keys.NumPad0 && keyCode <= Keys.NumPad9)
+        private void CommonButton_Click(object sender, EventArgs e)
+        {
+            //decimal calc;
+            if (sender is Button clickedButton)
             {
-                LabelPrint((keyCode - Keys.NumPad0).ToString());
-                return true;
+                // 방법 B: 버튼의 Name이나 Tag로 분기 처리
+                switch (clickedButton.Name)
+                {
+                    case "btnSquare": btnSquare_Click(this, EventArgs.Empty); break;
+                    case "btnSquareRoot": btnSquareRoot_Click(this, EventArgs.Empty); break;
+                    case "btn1": LabelPrint("1"); break;
+                    case "btn2": LabelPrint("2"); break;
+                    case "btn3": LabelPrint("3"); break;
+                    case "btn4": LabelPrint("4"); break;
+                    case "btn5": LabelPrint("5"); break;
+                    case "btn6": LabelPrint("6"); break;
+                    case "btn7": LabelPrint("7"); break;
+                    case "btn8": LabelPrint("8"); break;
+                    case "btn9": LabelPrint("9"); break;
+                    case "btnZero": LabelPrint("0"); break;
+                    case "btnDot": btnDot_Click(this, EventArgs.Empty); break;
+                    case "btnSign": btnSign_Click(this, EventArgs.Empty); break;
+                    case "btnPlus": OperatorClick("+"); break;
+                    case "btnMinus": OperatorClick("-"); break;
+                    case "btnMulti": OperatorClick("×"); break;
+                    case "btnDivision": OperatorClick("÷"); break;
+                    case "btnPercent": btnPercent_Click(this, EventArgs.Empty); break;
+                    case "btnEqual": btnEqual_Click(this, EventArgs.Empty); break;
+                    case "btnDelete": btnDelete_Click(this, EventArgs.Empty); break;
+                    case "btnClear": btnClear_Click(this, EventArgs.Empty); break;
+                    case "btnCrearEntry": btnCrearEntry_Click(this, EventArgs.Empty); break;
+                    case "btnReciprocal": btnReciprocal_Click(this, EventArgs.Empty); break;
+                    default:
+                        calcResult.Text = "기능이 없습니다.";
+                        break;
+                }
+            }
+        }
+        private void btnSquare_Click(object sender, EventArgs e)
+        {
+            if (decimal.TryParse(calcResult.Text, out decimal currentValue))
+            {
+                decimal squareResult;
+                try
+                {
+                    squareResult = currentValue * currentValue;//System.OverflowException
+                    calcResult.Text = squareResult.ToString();
+                }
+                catch
+                { 
+                    calcResult.Text = "오버플로";
+                }
+                bCalcReset = true;
+            }
+        }
+        private void btnSquareRoot_Click(object sender, EventArgs e)
+        {
+            if (decimal.TryParse(calcResult.Text, out decimal currentValue))
+            {
+                decimal squareRootResult = (decimal)Math.Sqrt((double)currentValue);
+                calcResult.Text = squareRootResult.ToString();
+                bCalcReset = true;
+            }
+        }
+
+        private void btnMemoryVIew_Click(object sender, EventArgs e)
+        {
+            if (!panelMemory.Visible)
+            {
+                panelMemory.BringToFront(); // 키패드(tableLayoutPanel2) 위로 올림
+                panelMemory.Visible = true;
+            }
+            else
+            {
+                panelMemory.Visible = false;
+            }
+        }
+
+        private void btnMemorySet_Click(object sender, EventArgs e)
+        {
+            if (!decimal.TryParse(calcResult.Text, out decimal value))
+                return;
+
+            memoryList.Insert(0, value);// index 0번에 삽입
+            RefreshMemoryPanel();
+            bCalcReset = true;
+        }
+
+        private void RefreshMemoryPanel()
+        {
+            flowLayoutPanel.Controls.Clear(); // 기존 항목(디자이너의 panel1 포함) 비우기
+
+            int itemWidth = flowLayoutPanel.Width - 18;
+
+            for (int i = 0; i < memoryList.Count; i++)
+            {
+                int index = i;
+                decimal val = memoryList[i];
+
+                Panel itemPanel = new Panel
+                {
+                    Width = itemWidth,
+                    Height = 75,
+                    Margin = new Padding(0, 2, 0, 2),
+                    BackColor = Color.Transparent,
+                    Cursor = Cursors.Hand
+                };
+
+                System.Windows.Forms.Label lbl = new System.Windows.Forms.Label
+                {
+                    Text = val.ToString(),
+                    Font = new Font("맑은 고딕", 16F, FontStyle.Bold),
+                    TextAlign = ContentAlignment.MiddleRight,
+                    Dock = DockStyle.Top,
+                    Height = 38,
+                    Padding = new Padding(0, 0, 10, 0)
+                };
+
+                Button btnMc = new Button { Text = "MC", Size = new Size(40, 25), Location = new Point(itemPanel.Width - 135, 42), Visible = true };
+                Button btnMp = new Button { Text = "M+", Size = new Size(40, 25), Location = new Point(itemPanel.Width - 90, 42), Visible = true };
+                Button btnMm = new Button { Text = "M-", Size = new Size(40, 25), Location = new Point(itemPanel.Width - 45, 42), Visible = true };
+
+                btnMc.Click += (s, ev) => { memoryList.RemoveAt(index); RefreshMemoryPanel(); };
+                btnMp.Click += (s, ev) => { if (decimal.TryParse(calcResult.Text, out decimal cur)) { memoryList[index] += cur; RefreshMemoryPanel(); } };
+                btnMm.Click += (s, ev) => { if (decimal.TryParse(calcResult.Text, out decimal cur)) { memoryList[index] -= cur; RefreshMemoryPanel(); } };
+
+                //메모리에 저장된 값을 CalcResult에 표시
+                EventHandler recall = (s, ev) => { calcResult.Text = memoryList[index].ToString(); bCalcReset = true; };
+                itemPanel.Click += recall;
+                lbl.Click += recall;
+
+                itemPanel.Controls.Add(lbl);
+                itemPanel.Controls.Add(btnMc);
+                itemPanel.Controls.Add(btnMp);
+                itemPanel.Controls.Add(btnMm);
+
+                flowLayoutPanel.Controls.Add(itemPanel);
             }
 
-            switch (keyCode)
+        }
+        private void btnMemoryPlus_Click(object sender, EventArgs e)
+        {
+            if (memoryList.Count == 0)
             {
-                case Keys.OemPeriod when !shift:
-                case Keys.Decimal:
-                    btnDot_Click(this, EventArgs.Empty);
-                    return true;
-
-                case Keys.Add:
-                case Keys.Oemplus when shift:
-                    OperatorClick("+");
-                    return true;
-
-                case Keys.Subtract:
-                case Keys.OemMinus when !shift:
-                    OperatorClick("-");
-                    return true;
-
-                case Keys.Multiply:
-                case Keys.D8 when shift:
-                    OperatorClick("×");
-                    return true;
-
-                case Keys.Divide:
-                case Keys.OemQuestion when !shift:
-                    OperatorClick("÷");
-                    return true;
-
-                case Keys.D5 when shift:
-                    btnPercent_Click(this, EventArgs.Empty);
-                    return true;
-
-                case Keys.Enter:
-                case Keys.Oemplus when !shift:
-                    btnEqual_Click(this, EventArgs.Empty);
-                    return true;
-
-                case Keys.Back:
-                    btnDelete_Click(this, EventArgs.Empty);
-                    return true;
-
-                case Keys.Escape:
-                    btnClear_Click(this, EventArgs.Empty);
-                    return true;
-
-                case Keys.Delete:
-                    btnCrearEntry_Click(this, EventArgs.Empty);
-                    return true;
-
-                case Keys.F9 when !shift:
-                    btnSign_Click(this, EventArgs.Empty);
-                    return true;
+                memoryList.Add(decimal.Parse(calcResult.Text));
+                RefreshMemoryPanel();
+                return;
             }
+            memoryList[0] += decimal.Parse(calcResult.Text);
+            RefreshMemoryPanel();
+        }
 
-            return base.ProcessCmdKey(ref msg, keyData);
+        private void btnMemoryMinus_Click(object sender, EventArgs e)
+        {
+            if (memoryList.Count == 0)
+            {
+                memoryList.Add(decimal.Parse(calcResult.Text));
+                RefreshMemoryPanel();
+                return;
+            }
+            memoryList[0] -= decimal.Parse(calcResult.Text);
+            RefreshMemoryPanel();
+        }
+
+        private void btnMemoryClear_Click(object sender, EventArgs e)
+        {
+            if (memoryList.Count == 0) { return; }
+            memoryList.Clear();
+            RefreshMemoryPanel();
+        }
+
+        private void btnMemoryRead_Click(object sender, EventArgs e)
+        {
+            if (memoryList.Count == 0) { return; }
+            calcResult.Text = memoryList[0].ToString();
+            bCalcReset = false;
         }
     }
 }

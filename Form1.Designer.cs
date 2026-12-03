@@ -45,9 +45,9 @@
             btn8 = new Button();
             btn7 = new Button();
             btnDivision = new Button();
-            button7 = new Button();
-            button6 = new Button();
-            button5 = new Button();
+            btnSquareRoot = new Button();
+            btnSquare = new Button();
+            btnReciprocal = new Button();
             btnDelete = new Button();
             btnClear = new Button();
             btnCrearEntry = new Button();
@@ -56,11 +56,21 @@
             tableLayoutPanel1 = new TableLayoutPanel();
             calcResult = new Label();
             tableLayoutPanel3 = new TableLayoutPanel();
+            btnMemorySet = new Button();
+            btnMemoryMinus = new Button();
+            btnMemoryPlus = new Button();
+            btnMemoryRead = new Button();
+            btnMemoryClear = new Button();
+            btnMemoryVIew = new Button();
             tableLayoutPanel4 = new TableLayoutPanel();
             operatingPrintLabel = new Label();
+            panelMemory = new Panel();
+            flowLayoutPanel = new FlowLayoutPanel();
             tableLayoutPanel2.SuspendLayout();
             tableLayoutPanel1.SuspendLayout();
+            tableLayoutPanel3.SuspendLayout();
             tableLayoutPanel4.SuspendLayout();
+            panelMemory.SuspendLayout();
             SuspendLayout();
             // 
             // tableLayoutPanel2
@@ -86,9 +96,9 @@
             tableLayoutPanel2.Controls.Add(btn8, 1, 2);
             tableLayoutPanel2.Controls.Add(btn7, 0, 2);
             tableLayoutPanel2.Controls.Add(btnDivision, 3, 1);
-            tableLayoutPanel2.Controls.Add(button7, 2, 1);
-            tableLayoutPanel2.Controls.Add(button6, 1, 1);
-            tableLayoutPanel2.Controls.Add(button5, 0, 1);
+            tableLayoutPanel2.Controls.Add(btnSquareRoot, 2, 1);
+            tableLayoutPanel2.Controls.Add(btnSquare, 1, 1);
+            tableLayoutPanel2.Controls.Add(btnReciprocal, 0, 1);
             tableLayoutPanel2.Controls.Add(btnDelete, 3, 0);
             tableLayoutPanel2.Controls.Add(btnClear, 2, 0);
             tableLayoutPanel2.Controls.Add(btnCrearEntry, 1, 0);
@@ -117,7 +127,7 @@
             btnDot.TabIndex = 23;
             btnDot.Text = ".";
             btnDot.UseVisualStyleBackColor = true;
-            btnDot.Click += btnDot_Click;
+            btnDot.Click += CommonButton_Click;
             // 
             // btnZero
             // 
@@ -130,7 +140,7 @@
             btnZero.TabIndex = 22;
             btnZero.Text = "0";
             btnZero.UseVisualStyleBackColor = false;
-            btnZero.Click += btnZero_Click;
+            btnZero.Click += CommonButton_Click;
             // 
             // btnSign
             // 
@@ -142,7 +152,7 @@
             btnSign.TabIndex = 21;
             btnSign.Text = "+/-";
             btnSign.UseVisualStyleBackColor = true;
-            btnSign.Click += btnSign_Click;
+            btnSign.Click += CommonButton_Click;
             // 
             // btnPlus
             // 
@@ -155,7 +165,7 @@
             btnPlus.TabIndex = 20;
             btnPlus.Text = "+";
             btnPlus.UseVisualStyleBackColor = false;
-            btnPlus.Click += btnPlus_Click;
+            btnPlus.Click += CommonButton_Click;
             // 
             // btn3
             // 
@@ -167,7 +177,7 @@
             btn3.TabIndex = 19;
             btn3.Text = "3";
             btn3.UseVisualStyleBackColor = true;
-            btn3.Click += btn3_Click;
+            btn3.Click += CommonButton_Click;
             // 
             // btn2
             // 
@@ -179,7 +189,7 @@
             btn2.TabIndex = 18;
             btn2.Text = "2";
             btn2.UseVisualStyleBackColor = true;
-            btn2.Click += btn2_Click;
+            btn2.Click += CommonButton_Click;
             // 
             // btn1
             // 
@@ -191,7 +201,7 @@
             btn1.TabIndex = 17;
             btn1.Text = "1";
             btn1.UseVisualStyleBackColor = true;
-            btn1.Click += btn1_Click;
+            btn1.Click += CommonButton_Click;
             // 
             // btnMinus
             // 
@@ -204,7 +214,7 @@
             btnMinus.TabIndex = 16;
             btnMinus.Text = "-";
             btnMinus.UseVisualStyleBackColor = false;
-            btnMinus.Click += btnMinus_Click;
+            btnMinus.Click += CommonButton_Click;
             // 
             // btn6
             // 
@@ -216,7 +226,7 @@
             btn6.TabIndex = 15;
             btn6.Text = "6";
             btn6.UseVisualStyleBackColor = true;
-            btn6.Click += btn6_Click;
+            btn6.Click += CommonButton_Click;
             // 
             // btn5
             // 
@@ -228,7 +238,7 @@
             btn5.TabIndex = 14;
             btn5.Text = "5";
             btn5.UseVisualStyleBackColor = true;
-            btn5.Click += btn5_Click;
+            btn5.Click += CommonButton_Click;
             // 
             // btn4
             // 
@@ -240,7 +250,7 @@
             btn4.TabIndex = 13;
             btn4.Text = "4";
             btn4.UseVisualStyleBackColor = true;
-            btn4.Click += btn4_Click;
+            btn4.Click += CommonButton_Click;
             // 
             // btnMulti
             // 
@@ -253,7 +263,7 @@
             btnMulti.TabIndex = 12;
             btnMulti.Text = "×";
             btnMulti.UseVisualStyleBackColor = false;
-            btnMulti.Click += btnMulti_Click;
+            btnMulti.Click += CommonButton_Click;
             // 
             // btn9
             // 
@@ -265,7 +275,7 @@
             btn9.TabIndex = 11;
             btn9.Text = "9";
             btn9.UseVisualStyleBackColor = true;
-            btn9.Click += btn9_Click;
+            btn9.Click += CommonButton_Click;
             // 
             // btn8
             // 
@@ -277,7 +287,7 @@
             btn8.TabIndex = 10;
             btn8.Text = "8";
             btn8.UseVisualStyleBackColor = true;
-            btn8.Click += btn8_Click;
+            btn8.Click += CommonButton_Click;
             // 
             // btn7
             // 
@@ -289,7 +299,7 @@
             btn7.TabIndex = 9;
             btn7.Text = "7";
             btn7.UseVisualStyleBackColor = true;
-            btn7.Click += btn7_Click;
+            btn7.Click += CommonButton_Click;
             // 
             // btnDivision
             // 
@@ -302,43 +312,46 @@
             btnDivision.TabIndex = 8;
             btnDivision.Text = "÷";
             btnDivision.UseVisualStyleBackColor = false;
-            btnDivision.Click += btnDivision_Click;
+            btnDivision.Click += CommonButton_Click;
             // 
-            // button7
+            // btnSquareRoot
             // 
-            button7.BackColor = SystemColors.ButtonFace;
-            button7.Font = new Font("Cambria", 14.25F);
-            button7.Location = new Point(169, 56);
-            button7.Margin = new Padding(3, 1, 3, 1);
-            button7.Name = "button7";
-            button7.Size = new Size(77, 53);
-            button7.TabIndex = 7;
-            button7.Text = "²√𝑥";
-            button7.UseVisualStyleBackColor = false;
+            btnSquareRoot.BackColor = SystemColors.ButtonFace;
+            btnSquareRoot.Font = new Font("Cambria", 14.25F);
+            btnSquareRoot.Location = new Point(169, 56);
+            btnSquareRoot.Margin = new Padding(3, 1, 3, 1);
+            btnSquareRoot.Name = "btnSquareRoot";
+            btnSquareRoot.Size = new Size(77, 53);
+            btnSquareRoot.TabIndex = 7;
+            btnSquareRoot.Text = "²√𝑥";
+            btnSquareRoot.UseVisualStyleBackColor = false;
+            btnSquareRoot.Click += CommonButton_Click;
             // 
-            // button6
+            // btnSquare
             // 
-            button6.BackColor = SystemColors.ButtonFace;
-            button6.Font = new Font("Cambria", 14.25F);
-            button6.Location = new Point(86, 56);
-            button6.Margin = new Padding(3, 1, 3, 1);
-            button6.Name = "button6";
-            button6.Size = new Size(77, 53);
-            button6.TabIndex = 6;
-            button6.Text = "𝑥²";
-            button6.UseVisualStyleBackColor = false;
+            btnSquare.BackColor = SystemColors.ButtonFace;
+            btnSquare.Font = new Font("Cambria", 14.25F);
+            btnSquare.Location = new Point(86, 56);
+            btnSquare.Margin = new Padding(3, 1, 3, 1);
+            btnSquare.Name = "btnSquare";
+            btnSquare.Size = new Size(77, 53);
+            btnSquare.TabIndex = 6;
+            btnSquare.Text = "𝑥²";
+            btnSquare.UseVisualStyleBackColor = false;
+            btnSquare.Click += CommonButton_Click;
             // 
-            // button5
+            // btnReciprocal
             // 
-            button5.BackColor = SystemColors.ButtonFace;
-            button5.Font = new Font("Cambria", 14.25F);
-            button5.Location = new Point(3, 56);
-            button5.Margin = new Padding(3, 1, 3, 1);
-            button5.Name = "button5";
-            button5.Size = new Size(77, 53);
-            button5.TabIndex = 5;
-            button5.Text = "¹/𝑥";
-            button5.UseVisualStyleBackColor = false;
+            btnReciprocal.BackColor = SystemColors.ButtonFace;
+            btnReciprocal.Font = new Font("Cambria", 14.25F);
+            btnReciprocal.Location = new Point(3, 56);
+            btnReciprocal.Margin = new Padding(3, 1, 3, 1);
+            btnReciprocal.Name = "btnReciprocal";
+            btnReciprocal.Size = new Size(77, 53);
+            btnReciprocal.TabIndex = 5;
+            btnReciprocal.Text = "¹/𝑥";
+            btnReciprocal.UseVisualStyleBackColor = false;
+            btnReciprocal.Click += CommonButton_Click;
             // 
             // btnDelete
             // 
@@ -351,7 +364,7 @@
             btnDelete.TabIndex = 4;
             btnDelete.Text = "⌫";
             btnDelete.UseVisualStyleBackColor = false;
-            btnDelete.Click += btnDelete_Click;
+            btnDelete.Click += CommonButton_Click;
             // 
             // btnClear
             // 
@@ -364,7 +377,7 @@
             btnClear.TabIndex = 3;
             btnClear.Text = "C";
             btnClear.UseVisualStyleBackColor = false;
-            btnClear.Click += btnClear_Click;
+            btnClear.Click += CommonButton_Click;
             // 
             // btnCrearEntry
             // 
@@ -377,7 +390,7 @@
             btnCrearEntry.TabIndex = 2;
             btnCrearEntry.Text = "CE";
             btnCrearEntry.UseVisualStyleBackColor = false;
-            btnCrearEntry.Click += btnCrearEntry_Click;
+            btnCrearEntry.Click += CommonButton_Click;
             // 
             // btnPercent
             // 
@@ -390,7 +403,7 @@
             btnPercent.TabIndex = 1;
             btnPercent.Text = "%";
             btnPercent.UseVisualStyleBackColor = false;
-            btnPercent.Click += btnPercent_Click;
+            btnPercent.Click += CommonButton_Click;
             // 
             // btnEqual
             // 
@@ -404,7 +417,7 @@
             btnEqual.TabIndex = 0;
             btnEqual.Text = "=";
             btnEqual.UseVisualStyleBackColor = false;
-            btnEqual.Click += btnEqual_Click;
+            btnEqual.Click += CommonButton_Click;
             // 
             // tableLayoutPanel1
             // 
@@ -439,12 +452,90 @@
             tableLayoutPanel3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16.666666F));
             tableLayoutPanel3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16.666666F));
             tableLayoutPanel3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16.666666F));
+            tableLayoutPanel3.Controls.Add(btnMemorySet, 4, 0);
+            tableLayoutPanel3.Controls.Add(btnMemoryMinus, 3, 0);
+            tableLayoutPanel3.Controls.Add(btnMemoryPlus, 2, 0);
+            tableLayoutPanel3.Controls.Add(btnMemoryRead, 1, 0);
+            tableLayoutPanel3.Controls.Add(btnMemoryClear, 0, 0);
+            tableLayoutPanel3.Controls.Add(btnMemoryVIew, 5, 0);
             tableLayoutPanel3.Location = new Point(0, 151);
             tableLayoutPanel3.Name = "tableLayoutPanel3";
             tableLayoutPanel3.RowCount = 1;
             tableLayoutPanel3.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tableLayoutPanel3.Size = new Size(333, 28);
             tableLayoutPanel3.TabIndex = 6;
+            // 
+            // btnMemorySet
+            // 
+            btnMemorySet.BackColor = SystemColors.ScrollBar;
+            btnMemorySet.Location = new Point(221, 1);
+            btnMemorySet.Margin = new Padding(1);
+            btnMemorySet.Name = "btnMemorySet";
+            btnMemorySet.Size = new Size(53, 26);
+            btnMemorySet.TabIndex = 5;
+            btnMemorySet.Text = "MS";
+            btnMemorySet.UseVisualStyleBackColor = false;
+            btnMemorySet.Click += btnMemorySet_Click;
+            // 
+            // btnMemoryMinus
+            // 
+            btnMemoryMinus.BackColor = SystemColors.ScrollBar;
+            btnMemoryMinus.Location = new Point(166, 1);
+            btnMemoryMinus.Margin = new Padding(1);
+            btnMemoryMinus.Name = "btnMemoryMinus";
+            btnMemoryMinus.Size = new Size(53, 26);
+            btnMemoryMinus.TabIndex = 4;
+            btnMemoryMinus.Text = "M-";
+            btnMemoryMinus.UseVisualStyleBackColor = false;
+            btnMemoryMinus.Click += btnMemoryMinus_Click;
+            // 
+            // btnMemoryPlus
+            // 
+            btnMemoryPlus.BackColor = SystemColors.ScrollBar;
+            btnMemoryPlus.Location = new Point(111, 1);
+            btnMemoryPlus.Margin = new Padding(1);
+            btnMemoryPlus.Name = "btnMemoryPlus";
+            btnMemoryPlus.Size = new Size(53, 26);
+            btnMemoryPlus.TabIndex = 3;
+            btnMemoryPlus.Text = "M+";
+            btnMemoryPlus.UseVisualStyleBackColor = false;
+            btnMemoryPlus.Click += btnMemoryPlus_Click;
+            // 
+            // btnMemoryRead
+            // 
+            btnMemoryRead.BackColor = SystemColors.ScrollBar;
+            btnMemoryRead.Location = new Point(56, 1);
+            btnMemoryRead.Margin = new Padding(1);
+            btnMemoryRead.Name = "btnMemoryRead";
+            btnMemoryRead.Size = new Size(53, 26);
+            btnMemoryRead.TabIndex = 2;
+            btnMemoryRead.Text = "MR";
+            btnMemoryRead.UseVisualStyleBackColor = false;
+            btnMemoryRead.Click += btnMemoryRead_Click;
+            // 
+            // btnMemoryClear
+            // 
+            btnMemoryClear.BackColor = SystemColors.ScrollBar;
+            btnMemoryClear.Location = new Point(1, 1);
+            btnMemoryClear.Margin = new Padding(1);
+            btnMemoryClear.Name = "btnMemoryClear";
+            btnMemoryClear.Size = new Size(53, 26);
+            btnMemoryClear.TabIndex = 1;
+            btnMemoryClear.Text = "MC";
+            btnMemoryClear.UseVisualStyleBackColor = false;
+            btnMemoryClear.Click += btnMemoryClear_Click;
+            // 
+            // btnMemoryVIew
+            // 
+            btnMemoryVIew.BackColor = SystemColors.ScrollBar;
+            btnMemoryVIew.Location = new Point(276, 1);
+            btnMemoryVIew.Margin = new Padding(1);
+            btnMemoryVIew.Name = "btnMemoryVIew";
+            btnMemoryVIew.Size = new Size(56, 26);
+            btnMemoryVIew.TabIndex = 0;
+            btnMemoryVIew.Text = "M∨";
+            btnMemoryVIew.UseVisualStyleBackColor = false;
+            btnMemoryVIew.Click += btnMemoryVIew_Click;
             // 
             // tableLayoutPanel4
             // 
@@ -471,24 +562,46 @@
             operatingPrintLabel.TabIndex = 1;
             operatingPrintLabel.TextAlign = ContentAlignment.BottomRight;
             // 
+            // panelMemory
+            // 
+            panelMemory.Controls.Add(flowLayoutPanel);
+            panelMemory.Location = new Point(0, 180);
+            panelMemory.Name = "panelMemory";
+            panelMemory.Size = new Size(333, 333);
+            panelMemory.TabIndex = 8;
+            panelMemory.Visible = false;
+            // 
+            // flowLayoutPanel
+            // 
+            flowLayoutPanel.AutoScroll = true;
+            flowLayoutPanel.Dock = DockStyle.Fill;
+            flowLayoutPanel.FlowDirection = FlowDirection.TopDown;
+            flowLayoutPanel.Location = new Point(0, 0);
+            flowLayoutPanel.Name = "flowLayoutPanel";
+            flowLayoutPanel.Size = new Size(333, 333);
+            flowLayoutPanel.TabIndex = 0;
+            flowLayoutPanel.WrapContents = false;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(334, 511);
+            Controls.Add(panelMemory);
             Controls.Add(tableLayoutPanel3);
             Controls.Add(tableLayoutPanel4);
             Controls.Add(tableLayoutPanel1);
             Controls.Add(tableLayoutPanel2);
-            IsMdiContainer = true;
             Name = "Form1";
             Text = "Form1";
             Load += Form1_Load;
             tableLayoutPanel2.ResumeLayout(false);
             tableLayoutPanel1.ResumeLayout(false);
             tableLayoutPanel1.PerformLayout();
+            tableLayoutPanel3.ResumeLayout(false);
             tableLayoutPanel4.ResumeLayout(false);
             tableLayoutPanel4.PerformLayout();
+            panelMemory.ResumeLayout(false);
             ResumeLayout(false);
         }
 
@@ -508,9 +621,9 @@
         private Button btn8;
         private Button btn9;
         private Button btnDivision;
-        private Button button7;
-        private Button button6;
-        private Button button5;
+        private Button btnSquareRoot;
+        private Button btnSquare;
+        private Button btnReciprocal;
         private Button btnDelete;
         private Button btnClear;
         private Button btnCrearEntry;
@@ -524,5 +637,13 @@
         private Label calcResult;
         private TableLayoutPanel tableLayoutPanel4;
         private Label operatingPrintLabel;
+        private Button btnMemoryVIew;
+        private Button btnMemorySet;
+        private Button btnMemoryMinus;
+        private Button btnMemoryPlus;
+        private Button btnMemoryRead;
+        private Button btnMemoryClear;
+        private Panel panelMemory;
+        private FlowLayoutPanel flowLayoutPanel;
     }
 }
