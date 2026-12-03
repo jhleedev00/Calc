@@ -341,6 +341,76 @@ namespace Calculation
                 }
             }
         }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            switch(keyData)
+            {
+                case Keys.D0:
+                case Keys.NumPad0:
+                    LabelPrint("0");
+                    return true;
+                case Keys.D1:
+                case Keys.NumPad1:
+                    LabelPrint("1");
+                    return true;
+                case Keys.D2:
+                case Keys.NumPad2:
+                    LabelPrint("2");
+                    return true;
+                case Keys.D3:
+                case Keys.NumPad3:
+                    LabelPrint("3");
+                    return true;
+                case Keys.D4:
+                case Keys.NumPad4:
+                    LabelPrint("4");
+                    return true;
+                case Keys.D5:
+                case Keys.NumPad5:
+                    LabelPrint("5");
+                    return true;
+                case Keys.D6:
+                case Keys.NumPad6:
+                    LabelPrint("6");
+                    return true;
+                case Keys.D7:
+                case Keys.NumPad7:
+                    LabelPrint("7");
+                    return true;
+                case Keys.D8:
+                case Keys.NumPad8:
+                    LabelPrint("8");
+                    return true;
+                case Keys.D9:
+                case Keys.NumPad9:
+                    LabelPrint("9");
+                    return true;
+                case Keys.Add:
+                    OperatorClick("+");
+                    return true;
+                case Keys.Subtract:
+                    OperatorClick("-");
+                    return true;
+                case Keys.Multiply:
+                    OperatorClick("×");
+                    return true;
+                case Keys.Divide:
+                    OperatorClick("÷");
+                    return true;
+                case Keys.Decimal:
+                    btnDot_Click(this, EventArgs.Empty);
+                    return true;
+                case Keys.Enter:
+                    btnEqual_Click(this, EventArgs.Empty);
+                    return true;
+                case Keys.Escape:
+                    btnClear_Click(this, EventArgs.Empty);
+                    return true;
+            }
+
+            // ★ 필수: 나머지 키(Tab 이동, Alt 메뉴, 일반 입력 등)는 원래 Form의 기본 기능대로 동작하도록 넘김
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
         private void btnSquare_Click(object sender, EventArgs e)
         {
             if (decimal.TryParse(calcResult.Text, out decimal currentValue))
